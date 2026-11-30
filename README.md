@@ -1,8 +1,12 @@
 # Traversable Construction Zones — Roadworks Traffic 0.3.0
 
+[Читать по-русски](README.ru.md)
+
 Vehicles can cross eligible ground roads under construction at a default maximum of **20 km/h**. Individual road types can use their own limits. Pedestrians can cross eligible ground footpaths under construction at **normal mud-footpath speed (50%)**. Finished surfaces regain their native speeds. Lower native vehicle limits still apply.
 
 ## Requirements and installation
+
+Subscribe to [Roadworks Traffic - Per-Road Speeds](https://steamcommunity.com/sharedfiles/filedetails/?id=3848820629) and TesmioLoader, then enable RoadworksTraffic in TesmioLauncher. This build is a fork of the [original Roadworks Traffic item](https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570).
 
 Requires Workers & Resources: Soviet Republic **1.2.0.9, 1.1.1.10 or 1.1.1.9 (SOVIET64.exe or SOVIET.exe), 64-bit Windows**, and **TesmioLoader with plugin API 4 in a version that supports your game build** (b0.3.6 supports 1.1.1.9; check the loader page for 1.1.1.10 support):
 https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177
