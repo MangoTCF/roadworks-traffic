@@ -13,7 +13,56 @@ static const TsmHost* host;
 static float speedKmh = 20.0f;
 static bool pedestrians = true;
 static bool rebuildWalking = true;
+static bool allowLegacyBuilds = true;
 static const char* ini = "plugins\\RoadworksTraffic.ini";
+static constexpr const char* section = "RoadworksTraffic";
+
+static constexpr int roadLevelOffset = 0x120;
+static constexpr int roadSublevelOffset = 0x124;
+static constexpr int minRoadLevel = -1;
+static constexpr int maxRoadLevel = 8;
+static constexpr int roadSublevels = 3;
+
+struct SurfaceSetting {
+    int level, sublevel;
+    const char* key;
+};
+// Stock road tools supply these level/sublevel pairs. Unknown ground roads
+// inherit the global cap, so an unfamiliar variant can still be traversed.
+static constexpr SurfaceSetting surfaceSettings[] = {
+    {-1, 0, "speed_mud_kmh"},
+    { 0, 0, "speed_gravel_kmh"},
+    { 1, 0, "speed_asphalt_kmh"},
+    { 1, 1, "speed_panels_kmh"},
+    { 1, 2, "speed_brick_kmh"},
+    { 2, 0, "speed_asphalt_sidewalks_kmh"},
+    { 2, 1, "speed_brick_sidewalks_kmh"},
+    { 3, 0, "speed_asphalt_trolleybus_kmh"},
+    { 3, 1, "speed_brick_trolleybus_kmh"},
+    { 4, 0, "speed_asphalt_tram_kmh"},
+    { 4, 1, "speed_panels_tram_kmh"},
+    { 4, 2, "speed_brick_tram_kmh"},
+    { 8, 0, "speed_single_lane_kmh"},
+};
+static float surfaceSpeeds[maxRoadLevel - minRoadLevel + 1][roadSublevels];
+
+static unsigned ReadSurfaceSpeeds() {
+    const bool legacySpeedMode = host->configInt(ini, section, "legacy_speed_mode", 0) != 0;
+    unsigned overrides = 0;
+    for (const auto& surface : surfaceSettings) {
+        int cap = legacySpeedMode ? 0 : host->configInt(ini, section, surface.key, 0);
+        if (cap < 0 || cap > 60) {
+            host->log("RoadworksTraffic: %s must be 0..60; using speed_kmh.", surface.key);
+            cap = 0;
+        }
+        surfaceSpeeds[surface.level - minRoadLevel][surface.sublevel] = static_cast<float>(cap);
+        if (cap) ++overrides;
+    }
+    // The brick tram tool specifies 2/2. The native road-speed resolver
+    // also identifies the tram variant in the 4/2 slot.
+    surfaceSpeeds[2 - minRoadLevel][2] = surfaceSpeeds[4 - minRoadLevel][2];
+    return overrides;
+}
 
 template<class T> static T Field(const void* p, size_t offset) {
     T value; std::memcpy(&value, static_cast<const uint8_t*>(p) + offset, sizeof(value));
@@ -23,8 +72,8 @@ template<class T> static T Field(const void* p, size_t offset) {
 static bool IsRoadworks(const void* road) {
     if (!road || Field<uint8_t>(road, 0x141) || Field<uint8_t>(road, 0x140)) return false;
     if (Field<int>(road, 0x12c) != 0) return false; // native road system, not rail/water/etc.
-    const int level = Field<int>(road, 0x120);
-    if (level < -1 || level > 8) return false; // bridges 10, tunnels 20 excluded
+    const int level = Field<int>(road, roadLevelOffset);
+    if (level < minRoadLevel || level > maxRoadLevel) return false; // bridges 10, tunnels 20 excluded
     const void* job = Field<const void*>(road, 0x138);
     return job && !Field<uint8_t>(job, 0xea8); // demolition retains native closure
 }
@@ -37,7 +86,15 @@ static bool IsRoadworks(const void* road) {
     return job && !Field<uint8_t>(job,0xea8);
 }
 static float Cap(float nativeSpeed, const void* road) {
-    return IsRoadworks(road) && nativeSpeed > speedKmh ? speedKmh : nativeSpeed;
+    if (!IsRoadworks(road)) return nativeSpeed;
+    const int level = Field<int>(road, roadLevelOffset);
+    const int sublevel = Field<int>(road, roadSublevelOffset);
+    float limit = speedKmh;
+    if (sublevel >= 0 && sublevel < roadSublevels) {
+        const float override = surfaceSpeeds[level - minRoadLevel][sublevel];
+        if (override > 0.0f) limit = override;
+    }
+    return nativeSpeed > limit ? limit : nativeSpeed;
 }
 using RouteSpeedFn = float(*)(void*, void*, void*, uint8_t, uint8_t);
 using VehicleSpeedFn = float(*)(void*, void*, int, uint8_t, uint8_t);
@@ -138,6 +195,7 @@ struct Build {
     uint8_t walkTimingCall[5], walkRouteCall[5], regenCmpBytes[7], regenJge[6], regenJne[6];
     size_t evaluator; // test fixtures only: primary road/walk route evaluator
     size_t setRange, setMaxSpeed, setReach; // test fixtures only: route-settings field offsets
+    bool legacy;
 };
 static const Bytes entry64Route={0x48,0x89,0x5c,0x24,8,0x57,0x48,0x83,0xec,0x30,0x41,0x0f,0xb6,0xf9};
 static const Bytes entry64Vehicle={0x48,0x89,0x5c,0x24,8,0x57,0x48,0x83,0xec,0x50,0x4d,0x63,0xd8,0x41,0x0f,0xb6,0xf9};
@@ -148,14 +206,14 @@ static const Build builds[]={
      0x12bdda,0x579a51,0x3bcf50,0x438406,0x438413,
      {0xe8,0x71,0x11,0x29,0},{0xe8,0xfa,0x34,0xe4,0xff},{0x83,0x3d,0x2f,0x18,0x5b,0,0x6e},
      {0x0f,0x8d,0x1e,2,0,0},{0x0f,0x85,0x16,2,0,0},
-     0x579610,0x24,0x2c,0x3c},
+     0x579610,0x24,0x2c,0x3c,true},
     {"1.1.1.10",0x6a8d4087,0xa9d000,
      0x57962b,0x579640,0x57a167,0x57aa31,{RegRbx,RegRbx,RegRbx,RegRdi},{{0x74,0x06},{0x74,0x9e},{0x75,0x56},{0x74,0xd9}},
      0x3bd330,0x3bd530,entry64Route,entry64Vehicle,
      0x12bdda,0x5799e1,0x3bce90,0x438396,0x4383a3,
      {0xe8,0xb1,0x10,0x29,0},{0xe8,0xaa,0x34,0xe4,0xff},{0x83,0x3d,0x9f,0x18,0x5b,0,0x6e},
      {0x0f,0x8d,0x1e,2,0,0},{0x0f,0x85,0x16,2,0,0},
-     0x5795a0,0x24,0x2c,0x3c},
+     0x5795a0,0x24,0x2c,0x3c,true},
     {"1.1.1.10 SOVIET.exe",0x6a8d4223,0xb10000,
      0x2da7fe,0x2da813,0x2db3c4,0x2dbbd1,{RegRbx,RegRbx,RegRbx,RegRsi},{{0x74,0x06},{0x74,0x9e},{0x75,0x46},{0x74,0xd9}},
      0x564ca0,0x564e90,
@@ -164,7 +222,7 @@ static const Build builds[]={
      0xacf64,0x2dabbd,0x564800,0x5e5ced,0x5e5cfa,
      {0xe8,0x97,0x78,0x4b,0},{0xe8,0x3e,0x9c,0x28,0},{0x83,0x3d,0xa8,0xde,0x4a,0,0x6e},
      {0x0f,0x8d,0x20,3,0,0},{0x0f,0x85,0x18,3,0,0},
-     0x2da770,0x24,0x2c,0x3c},
+     0x2da770,0x24,0x2c,0x3c,true},
     // Game 1.2.0.9 (Steam build 26898154, 25 Nov 2026). In SOVIET.exe the alternate
     // evaluator now holds the road in RDI. Route-settings fields from +0x24 moved by 4.
     {"1.2.0.9",0x6b05a574,0xae9000,
@@ -173,7 +231,7 @@ static const Build builds[]={
      0x14465a,0x59fdb1,0x3dbfb0,0x45ca64,0x45ca71,
      {0xe8,0x51,0x79,0x29,0},{0xe8,0xfa,0xc1,0xe3,0xff},{0x83,0x3d,0x99,0x72,0x5d,0,0x6e},
      {0x0f,0x8d,0x23,2,0,0},{0x0f,0x85,0x1b,2,0,0},
-     0x59f970,0x28,0x30,0x40},
+     0x59f970,0x28,0x30,0x40,false},
     {"1.2.0.9 SOVIET.exe",0x6b05aa52,0xb44000,
      0x2dfa6e,0x2dfa83,0x2e0638,0x2e0fb1,{RegRbx,RegRbx,RegRdi,RegRsi},{{0x74,0x06},{0x74,0x9e},{0x75,0x52},{0x74,0xd9}},
      0x572430,0x572620,
@@ -182,7 +240,7 @@ static const Build builds[]={
      0xaef74,0x2dfe2d,0x571f90,0x5f896c,0x5f8979,
      {0xe8,0x17,0x30,0x4c,0},{0xe8,0x5e,0x21,0x29,0},{0x83,0x3d,0x11,0xe3,0x4c,0,0x6e},
      {0x0f,0x8d,0x33,3,0,0},{0x0f,0x85,0x2b,3,0,0},
-     0x2df9e0,0x28,0x30,0x40},
+     0x2df9e0,0x28,0x30,0x40,false},
 };
 static const Build* build;
 static const Build* DetectBuild() {
@@ -241,6 +299,10 @@ static bool PrepareCall(Patch& patch,const Code& code) {
 }
 static bool Install() {
     if(!SupportedImage()) { host->log("RoadworksTraffic: unsupported executable; no patches installed (supports 1.1.1.9, 1.1.1.10 and 1.2.0.9, SOVIET64.exe and SOVIET.exe, only)."); return false; }
+    if (build->legacy && !allowLegacyBuilds) {
+        host->log("RoadworksTraffic: legacy executable %s disabled by allow_legacy_game_builds.", build->game);
+        return false;
+    }
     auto patches=Sites();
     if(pedestrians) {
         const auto& b=*build;
@@ -318,13 +380,16 @@ fail:
 extern "C" __declspec(dllexport) unsigned TsmPluginApiVersion() { return TSM_API_VERSION; }
 extern "C" __declspec(dllexport) int TsmPluginInit(const TsmHost* h,TsmPluginInfo* info) {
     if(!h || !info || h->apiVersion<4 || h->structSize<sizeof(TsmHost) || !h->log || !h->configInt || !h->allocNear) return 1;
-    host=h; info->name="Roadworks Traffic"; info->version="0.2.3-experimental";
-    if(!host->configInt(ini,"RoadworksTraffic","enabled",1)) return 1;
-    int requested=host->configInt(ini,"RoadworksTraffic","speed_kmh",20);
+    host=h; info->name="Roadworks Traffic"; info->version="0.3.0";
+    if(!host->configInt(ini,section,"enabled",1)) return 1;
+    int requested=host->configInt(ini,section,"speed_kmh",20);
     if(requested<1 || requested>60) { host->log("RoadworksTraffic: speed_kmh must be 1..60; inactive."); return 1; }
     speedKmh=static_cast<float>(requested);
-    pedestrians=host->configInt(ini,"RoadworksTraffic","pedestrians",1)!=0;
-    rebuildWalking=host->configInt(ini,"RoadworksTraffic","rebuild_walking_on_load",1)!=0;
+    pedestrians=host->configInt(ini,section,"pedestrians",1)!=0;
+    rebuildWalking=host->configInt(ini,section,"rebuild_walking_on_load",1)!=0;
+    allowLegacyBuilds=host->configInt(ini,section,"allow_legacy_game_builds",1)!=0;
+    const unsigned overrides = ReadSurfaceSpeeds();
+    host->log("RoadworksTraffic: %u road-type speed overrides; default %.0f km/h.", overrides, speedKmh);
     return 0;
 }
 extern "C" __declspec(dllexport) int TsmPluginStart() { return host && Install()?0:1; }

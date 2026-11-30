@@ -1,6 +1,6 @@
-# Traversable Construction Zones — 0.2.3 experimental
+# Traversable Construction Zones — Roadworks Traffic 0.3.0
 
-Vehicles can cross eligible ground roads under construction at a default maximum of **20 km/h**. Pedestrians can cross eligible ground footpaths under construction at **normal mud-footpath speed (50%)**. Finished surfaces regain their native speeds. Lower native vehicle limits still apply.
+Vehicles can cross eligible ground roads under construction at a default maximum of **20 km/h**. Individual road types can use their own limits. Pedestrians can cross eligible ground footpaths under construction at **normal mud-footpath speed (50%)**. Finished surfaces regain their native speeds. Lower native vehicle limits still apply.
 
 ## Requirements and installation
 
@@ -8,11 +8,11 @@ Requires Workers & Resources: Soviet Republic **1.2.0.9, 1.1.1.10 or 1.1.1.9 (SO
 https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177
 
 1. Install TesmioLoader following its Workshop instructions.
-2. Close the game. Copy `plugins/RoadworksTraffic.dll` and `plugins/RoadworksTraffic.ini` from this download to `SovietRepublic/tesmioloader/build/plugins`.
-3. Run `tesmioloader/build/tesmiolauncher.exe` with Steam running, enable RoadworksTraffic, and launch from there.
+2. Close the game. Copy `RoadworksTraffic.dll` and `RoadworksTraffic.ini` into `SovietRepublic/tesmioloader/plugins/` for TesmioLoader 0.4.6. Use the plugin directory next to your installed loader on older releases.
+3. Run TesmioLauncher with Steam running, enable RoadworksTraffic, and launch from there.
 4. Load your save. Walking connections are refreshed on load by default.
 
-Workshop subscription alone does not activate this plugin. Repeat the DLL copy after updates; preserve your installed INI if you customized it. Disable the launcher checkbox or set `enabled=0` to turn it off. No save conversion is required.
+TesmioLoader 0.4.6 selects the local DLL ahead of a subscribed copy with the same name. To use the Workshop version again, move the local DLL and default INI out of the plugin directory. Use one copy of Roadworks Traffic per launch. On 0.4.6, keep personal settings in `tesmioloader/user_config/RoadworksTraffic.ini`. Disable the launcher checkbox or set `enabled=0` to turn it off. Existing saves work with either version.
 
 ## Settings
 
@@ -22,22 +22,30 @@ Edit the installed INI while the game is closed, then restart:
 [RoadworksTraffic]
 enabled=1
 speed_kmh=20
+speed_gravel_kmh=15
+speed_asphalt_kmh=30
+legacy_speed_mode=0
+allow_legacy_game_builds=1
 pedestrians=1
 rebuild_walking_on_load=1
 ```
 
-`speed_kmh` accepts integers from 1 to 60. `pedestrians=0` retains only the road feature. `rebuild_walking_on_load=0` skips regeneration, but previously saved walking connections may remain stale. Native regeneration also refreshes parking connections and can increase loading time in large cities.
+`speed_kmh` sets the fallback for any eligible ground road. It accepts integers from 1 to 60. Each road-type override accepts 1 to 60 km/h, with zero or an omitted setting inheriting the fallback. Both route costs and vehicle speeds use the cap for the section under construction. The [default INI](RoadworksTraffic.ini) lists mud, gravel, asphalt, panels, brick, sidewalk variants, trolleybus variants, tram variants and single-lane roads.
+
+`legacy_speed_mode=1` applies the single `speed_kmh` cap from Roadworks Traffic 0.2.3. Existing INIs containing only `speed_kmh` already use one cap. `allow_legacy_game_builds=0` disables the verified executable fingerprints for 1.1.1.9 and 1.1.1.10. A compatible TesmioLoader release is still required for each older game executable.
+
+`pedestrians=0` keeps the road feature only. `rebuild_walking_on_load=0` skips regeneration, which can leave previously saved walking connections stale. Native regeneration also refreshes parking connections and can increase loading time in large cities.
 
 ## Scope and validation
 
 Eligible segments have a committed, non-demolition construction job. Blueprints and unfinished bridges/tunnels remain closed. Ground roads and ground pedestrian paths are supported. Paused construction jobs remain eligible. Construction progress, materials, and workers stay under the game's control. Native tram and trolleybus requirements still apply.
 
-Version 0.2.3 adds game version 1.2.0.9 (both SOVIET64.exe and SOVIET.exe). Earlier builds remain supported: 1.1.1.10 (both executables) and 1.1.1.9. The road feature was confirmed working in gameplay on 1.1.1.9 by its tester; on 1.1.1.10 SOVIET64.exe the plugin has loaded in a running game, and 1.2.0.9 and SOVIET.exe have passed native-code tests but have not yet been tested in a running game. The pedestrian extension is experimental and needs broader live validation of upgrades, cached routes, and people already in motion. For each supported build, **292 native-code checks plus 42 checks of the release DLL pass**, including walking costs identical to mud paths, completion restoring normal surface speeds, walking reach, and road regressions. These checks use that build's actual game instructions in separate test executables; they do not simulate a live city.
+Version 0.3.0 exercises both Steam 1.2.0.9 executables using the game's own route and vehicle speed functions in a test harness. The harness covers individual overrides, both fallback modes, normal speed after completion and the legacy build switch. In a loaded republic on 1.2.0.9, both native speed functions returned the configured 11 km/h for an active gravel work zone and 32 km/h for an active asphalt work zone. The 1.1.1.x patch tables come from the upstream 0.2.3 release. Its gameplay and native-code validation are recorded in [the original implementation notes](IMPLEMENTATION.md).
 
 The plugin checks the game fingerprint and patch-site bytes before activation. Unknown signatures and unsupported builds are refused. Other mods changing the same functions may conflict. Check the TesmioLoader log for a refusal or `RoadworksTraffic: WRSR 1.1.1.10; installed 10 patches` (`WRSR 1.2.0.9`, `WRSR 1.2.0.9 SOVIET.exe`, `WRSR 1.1.1.10 SOVIET.exe` or `WRSR 1.1.1.9` on those builds) with default settings.
 
 ## Source
 
-Complete corresponding source and build instructions are included under `source`. See `source/BUILDING.md`, `IMPLEMENTATION.md`, `THIRD-PARTY-NOTICES.txt`, and `LICENSE`.
+See [building and testing](BUILDING.md), [implementation notes](IMPLEMENTATION.md), [third-party notices](THIRD-PARTY-NOTICES.txt) and [license](LICENSE). The upstream source is included with the [original Workshop item](https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570).
 
 GPL-3.0-only. Independent fan-made plugin. The installed plugin files are named RoadworksTraffic.dll and RoadworksTraffic.ini.

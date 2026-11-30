@@ -1,6 +1,6 @@
 Roadworks Traffic is distributed under GPL-3.0-only. See LICENSE.
 
-TesmioLoader API header (source/include/tesmio_api.h):
+TesmioLoader API header (include/tesmio_api.h):
 Upstream project: MaxLegend/TesmioLoader, by MaxLegend/Tesmio.
 https://github.com/MaxLegend/TesmioLoader
 Upstream license: GNU General Public License v3.

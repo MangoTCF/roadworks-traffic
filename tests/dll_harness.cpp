@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstdarg>
 #include <cmath>
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <vector>
@@ -17,7 +18,29 @@
 static int count; static std::string lastLog;
 static void Check(bool good,const char* m){++count;if(!good){std::fprintf(stderr,"FAIL: %s\n",m);std::exit(1);}}
 static void Log(const char* fmt,...){char b[1024];va_list a;va_start(a,fmt);vsnprintf(b,sizeof b,fmt,a);va_end(a);lastLog=b;std::puts(b);}
-static int Config(const char*,const char*,const char*,int fallback){return fallback;}
+struct SurfaceCase { int level, sublevel, cap; const char* key; };
+static const SurfaceCase surfaces[] = {
+    {-1,0,11,"speed_mud_kmh"}, {0,0,14,"speed_gravel_kmh"}, {1,0,37,"speed_asphalt_kmh"},
+    {1,1,12,"speed_panels_kmh"}, {1,2,16,"speed_brick_kmh"}, {2,0,26,"speed_asphalt_sidewalks_kmh"},
+    {2,1,13,"speed_brick_sidewalks_kmh"}, {3,0,27,"speed_asphalt_trolleybus_kmh"},
+    {3,1,17,"speed_brick_trolleybus_kmh"}, {4,0,29,"speed_asphalt_tram_kmh"},
+    {4,1,19,"speed_panels_tram_kmh"}, {4,2,21,"speed_brick_tram_kmh"},
+    {2,2,21,"speed_brick_tram_kmh"}, {8,0,24,"speed_single_lane_kmh"},
+    {1,5,0,""}, {8,2,0,""},
+};
+static const char* profile = "defaults";
+static int Config(const char*,const char*,const char* key,int fallback) {
+    if (!std::strcmp(profile,"legacy-builds-off")) {
+        if (!std::strcmp(key,"allow_legacy_game_builds")) return 0;
+        return fallback;
+    }
+    if (!std::strcmp(profile,"defaults")) return fallback;
+    if (!std::strcmp(key,"speed_kmh")) return 22;
+    if (!std::strcmp(key,"legacy_speed_mode")) return std::strcmp(profile,"legacy-speed") == 0;
+    for (const auto& surface : surfaces)
+        if (std::strcmp(key,surface.key)==0) return surface.cap;
+    return fallback;
+}
 static unsigned char* Near(unsigned char* anchor,size_t size){
     uintptr_t a=reinterpret_cast<uintptr_t>(anchor)&~uintptr_t(0xffff);
     for(uintptr_t d=0x10000;d<0x10000000;d+=0x10000){auto p=VirtualAlloc(reinterpret_cast<void*>(a+d),size,MEM_RESERVE|MEM_COMMIT,PAGE_EXECUTE_READWRITE);if(p)return static_cast<unsigned char*>(p);}
@@ -26,7 +49,8 @@ static unsigned char* Near(unsigned char* anchor,size_t size){
 template<class T> static void Put(void* p,size_t o,T v){std::memcpy(static_cast<unsigned char*>(p)+o,&v,sizeof v);}
 struct Sites{size_t evaluator,route,vehicle,track,special,walkTiming,walkRoute,regenCmp,regenGuard,access,alt,routeLen,vehicleLen;uint8_t reg[4];size_t setRange,setMaxSpeed,setReach;};
 int main(int argc,char** argv){
-    if(argc!=4) return 2; // dll_harness <dll> <image> <build name|refuse>
+    if(argc!=4 && argc!=5) return 2; // dll_harness <dll> <image> <build name|refuse> [profile]
+    if(argc==5) profile=argv[4];
     // Independent copy of the expected sites (registers: 0xc3 RBX, 0xc6 RSI, 0xc7 RDI).
     struct Row{const char* name;Sites s;};
     static const Row rows[]={
@@ -57,7 +81,23 @@ int main(int argc,char** argv){
         std::printf("PASS: %d checks; %s refuses this image.\n",count,info.version); return 0;
     }
     Check(row!=nullptr,"known build name");
-    Check(std::strcmp(info.version,"0.2.3-experimental")==0,"plugin version string");
+    Check(std::strcmp(info.version,"0.3.0")==0,"plugin version string");
+    if (!std::strcmp(profile,"legacy-builds-off")) {
+        // Exercise the version policy with the legacy fingerprint. No old
+        // instructions are executed in this test of the refusal path.
+        auto dos=reinterpret_cast<IMAGE_DOS_HEADER*>(mem);
+        auto nt=reinterpret_cast<IMAGE_NT_HEADERS64*>(mem+dos->e_lfanew);
+        nt->FileHeader.TimeDateStamp=0x6a3eb6ad;
+        nt->OptionalHeader.SizeOfImage=0xa9d000;
+        pristine.assign(mem,mem+image.size());
+        Check(start()!=0,"opt-out rejects legacy game fingerprint");
+        Check(lastLog.find("disabled by allow_legacy_game_builds")!=std::string::npos,"legacy opt-out logged");
+        Check(std::memcmp(mem,pristine.data(),image.size())==0,"legacy opt-out leaves image untouched");
+        std::printf("PASS: %d legacy opt-out checks.\n",count);
+        return 0;
+    }
+    const bool defaults = !std::strcmp(profile,"defaults");
+    const bool legacySpeeds = !std::strcmp(profile,"legacy-speed");
     unsigned char road[0x400]={},job[0x1500]={},ctx[0x1000]={},settings[0x100]={},cand[0x80]={},prev[0x80]={},node[0x200]={},prevNode[0x200]={};
     Put<void*>(road,0x138,job);Put<int>(road,0x120,1);
     Put<void*>(cand,0,prev);Put<void*>(cand,8,node);Put<void*>(cand,0x10,road);
@@ -67,6 +107,15 @@ int main(int argc,char** argv){
     using Route=float(*)(void*,void*,void*,uint8_t,uint8_t); auto route=reinterpret_cast<Route>(mem+s.route);
     using Veh=float(*)(void*,void*,int,uint8_t,uint8_t); auto veh=reinterpret_cast<Veh>(mem+s.vehicle);
     const float blocked=eval(settings,cand,prev), nativeRoute=route(ctx,road,nullptr,0,0), nativeVeh=veh(ctx,road,0,0,0);
+    float nativeRouteSpeeds[std::size(surfaces)], nativeVehicleSpeeds[std::size(surfaces)];
+    Put<float>(ctx,0xea8,35.0f);
+    for (size_t i=0;i<std::size(surfaces);++i) {
+        Put<int>(road,0x120,surfaces[i].level);
+        Put<int>(road,0x124,surfaces[i].sublevel);
+        nativeRouteSpeeds[i]=route(ctx,road,nullptr,0,0);
+        nativeVehicleSpeeds[i]=veh(ctx,road,0,0,0);
+    }
+    Put<int>(road,0x120,1);Put<int>(road,0x124,0);
     Check(blocked<0,"unfinished road closed natively");
     Check(start()==0,"release DLL installs");
     Check(lastLog.find(std::string("WRSR ")+argv[3]+"; installed 10 patches")!=std::string::npos,"log names build and 10 patches");
@@ -92,8 +141,18 @@ int main(int argc,char** argv){
     Check(mem[s.regenCmp+6]==0x7f && mem[s.regenGuard]==0x30,"regeneration patch");
     const float open=eval(settings,cand,prev);
     std::printf("Release DLL: 100 m roadworks route cost %.3f\n",open);
-    Check(std::abs(open-18.0f)<0.1f,"roadworks routable at 20 km/h");
-    Check(route(ctx,road,nullptr,0,0)==20 && veh(ctx,road,0,0,0)==20,"speed capped");
+    const float asphaltCap = defaults ? 20.0f : legacySpeeds ? 22.0f : 37.0f;
+    Check(std::abs(open-360.0f/asphaltCap)<0.1f,"asphalt route uses the configured cap");
+    Check(route(ctx,road,nullptr,0,0)==asphaltCap && veh(ctx,road,0,0,0)==asphaltCap,"asphalt speed capped");
+    for (size_t i=0;i<std::size(surfaces);++i) {
+        const auto& surface=surfaces[i];
+        Put<int>(road,0x120,surface.level);
+        Put<int>(road,0x124,surface.sublevel);
+        const float cap = static_cast<float>(defaults ? 20 : legacySpeeds || !surface.cap ? 22 : surface.cap);
+        Check(route(ctx,road,nullptr,0,0)==std::min(cap,nativeRouteSpeeds[i]),"route respects surface cap and lower native limit");
+        Check(veh(ctx,road,0,0,0)==std::min(cap,nativeVehicleSpeeds[i]),"vehicle respects surface cap and lower native limit");
+    }
+    Put<int>(road,0x120,1);Put<int>(road,0x124,0);
     Put<uint8_t>(road,0x141,1);
     Check(route(ctx,road,nullptr,0,0)==nativeRoute && veh(ctx,road,0,0,0)==nativeVeh,"completion restores native speeds");
     Put<uint8_t>(road,0x141,0);Put<uint8_t>(road,0x140,1);Check(eval(settings,cand,prev)==blocked,"blueprint excluded");Put<uint8_t>(road,0x140,0);

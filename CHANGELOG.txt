@@ -1,3 +1,11 @@
+0.3.0 — Per-road construction-zone speeds
+- Added optional caps for each stock ground-road type, including sidewalk,
+  trolleybus, tram and single-lane variants. An unset cap uses speed_kmh.
+- Applied the same cap to pathfinding and vehicle movement.
+- Added legacy_speed_mode for the original single cap and
+  allow_legacy_game_builds to control support for the older executables.
+- Added a Linux MinGW-w64 build alongside the existing Windows build.
+
 0.2.3 experimental — game version 1.2.0.9
 - Adds the 25 Nov 2026 game update (1.2.0.9), both SOVIET64.exe and SOVIET.exe.
   Every hook was located again and checked against the new code.

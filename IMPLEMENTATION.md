@@ -1,5 +1,22 @@
 # Implementation evidence
 
+## Configurable road types in 0.3.0
+
+The 1.2.0.9 infrastructure tool loader at RVA `0x309b78` through `0x30a18a` pairs the stock road tool names with their placement level and sublevel. Roadworks Traffic reads those fields from the road segment at `+0x120` and `+0x124`.
+
+| Ground road | Level and sublevel |
+| --- | --- |
+| Mud / gravel | `-1/0`, `0/0` |
+| Asphalt / concrete panels / brick | `1/0`, `1/1`, `1/2` |
+| Asphalt / brick with sidewalks | `2/0`, `2/1` |
+| Asphalt / brick with trolley wires | `3/0`, `3/1` |
+| Asphalt / concrete panels / brick with tram tracks | `4/0`, `4/1`, `4/2` |
+| Single lane | `8/0` |
+
+The brick tram placement tool also specifies `2/2`, so both pairs read the same override. Unlisted ground-road variants use the fallback. The existing route and vehicle speed wrappers share the same cap lookup. The routing eligibility patches and the pedestrian behavior are inherited from 0.2.3.
+
+## Upstream 0.2.3 evidence
+
 Supported executables (exact match on PE timestamp, SizeOfImage and machine; anything else is refused before any write):
 
 | Game | PE timestamp | SizeOfImage | SOVIET64.exe SHA-256 |

@@ -1,6 +1,6 @@
 # Building Roadworks Traffic
 
-Requires Windows with Visual Studio 2022 or newer C++ x64 build tools and Windows SDK. `build.bat` locates the installation using vswhere and builds with `/std:c++17 /O2 /MT /W4 /EHsc`. Run it from this folder. The output is `build/RoadworksTraffic.dll` and its default INI. No signing key or proprietary SDK is required.
+On Linux, install the MinGW-w64 x64 C++ compiler and run `./build.sh`. On Windows, use Visual Studio 2022 or newer C++ x64 build tools and the Windows SDK. `build.bat` locates the installation using vswhere and builds with `/std:c++17 /O2 /MT /W4 /EHsc`. Both scripts write `build/RoadworksTraffic.dll` and its default INI.
 
 The API header in `include` is the TesmioLoader plugin API 4 contract. The game offsets target WRSR 1.2.0.9 SOVIET64.exe (PE timestamp 0x6B05A574) and SOVIET.exe (0x6B05AA52), 1.1.1.10 SOVIET64.exe (0x6A8D4087) and SOVIET.exe (0x6A8D4223), and 1.1.1.9 x64 (0x6A3EB6AD), one site table per build. Updating to another game executable requires new analysis and validation; see IMPLEMENTATION.md.
 
@@ -13,7 +13,7 @@ build.bat
 tests\run.bat "C:\path\to\SovietRepublic\SOVIET64.exe"
 ```
 
-The fixture generator reads your local game executable and creates `analysis/image-<PE timestamp>.bin`; run it once per game build you have. For each image, `test.exe` executes the game's native routing and speed functions against synthetic infrastructure objects (292 checks per build), and `dll_harness.exe` loads the release DLL itself against the same image (42 checks per build). Pass SOVIET.exe and SOVIET64.exe in turn to cover both 1.1.1.10 executables. It does not launch the game. MASM checks register preservation in generated gateways.
+The fixture generator reads your local game executable and creates `analysis/image-<PE timestamp>.bin`. Run it once per game build you have. For each image, `test.exe` executes the game's native routing and speed functions against synthetic infrastructure objects. `dll_harness.exe` loads the release DLL against the same image and accepts the optional final argument `per-surface`, `legacy-speed` or `legacy-builds-off`. Pass SOVIET.exe and SOVIET64.exe in turn to cover both Windows executables. MASM checks register preservation in generated gateways.
 
 Do not distribute `analysis`, game code, decompiled output, or the mapped image. The Workshop package contains only plugin source, settings, documentation, tests, and original artwork.
 
