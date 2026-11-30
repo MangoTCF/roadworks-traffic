@@ -1,0 +1,34 @@
+0.2.3 experimental — game version 1.2.0.9
+- Adds the 25 Nov 2026 game update (1.2.0.9), both SOVIET64.exe and SOVIET.exe.
+  Every hook was located again and checked against the new code.
+- Behavior and settings are unchanged; 1.1.1.10 and 1.1.1.9 remain supported,
+  other builds are refused without changes.
+- Not yet tested in a running 1.2.0.9 game.
+
+0.2.2 experimental — SOVIET.exe (game version 1.1.1.10)
+- Adds the second 64-bit executable in the 11 Nov 2026 Steam build,
+  SOVIET.exe, which some loaders start instead of SOVIET64.exe. It is a
+  separately compiled program, so every hook was located again and checked.
+- Behavior and settings are unchanged; 1.1.1.10 SOVIET64.exe and 1.1.1.9
+  remain supported, other builds are refused without changes.
+- Not yet tested in a running game on SOVIET.exe.
+
+0.2.1 experimental — game version 1.1.1.10
+- All patch sites retargeted to WRSR 1.1.1.10 after comparing every hooked
+  function with 1.1.1.9; behavior is unchanged.
+- 1.1.1.9 remains supported; each build uses only its own patch sites, and
+  any other build is refused without changes.
+- Tests now cover both builds and the release DLL itself.
+- Not yet tested in a running 1.1.1.10 game.
+
+0.2.0 experimental — initial Workshop package
+- Vehicles can cross eligible ground construction roads at 20 km/h by default.
+- Lower native vehicle limits are preserved.
+- Construction footpaths use native mud-footpath speed (50%).
+- Walking route costs and cached walking timing use the same mud coefficient.
+- Optional native walking/parking connection refresh on save load.
+- Completion restores native surface speeds.
+- Source, build instructions, tests, and original thumbnail renderer included.
+
+Prior local release 0.1.0 provided the road feature. The pedestrian extension
+was added in 0.2.0. This Workshop packaging does not change plugin behavior.

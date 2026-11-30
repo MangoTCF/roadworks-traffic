@@ -1,0 +1,16 @@
+Roadworks Traffic is distributed under GPL-3.0-only. See LICENSE.
+
+TesmioLoader API header (source/include/tesmio_api.h):
+Upstream project: MaxLegend/TesmioLoader, by MaxLegend/Tesmio.
+https://github.com/MaxLegend/TesmioLoader
+Upstream license: GNU General Public License v3.
+The original header comments are retained. No TesmioLoader binaries are bundled.
+
+Technical reference projects, not bundled:
+https://github.com/Ultimate-Universe/WRSR-TesmioLoader-ForceNodes
+https://github.com/SosseTurner/Railspeed-Plugin-for-Workers-and-Resources
+
+Windows system fonts are used when rendering the optional schematic. Font files are not
+included. The publisher-supplied previewimage.png is separate from this optional schematic.
+The original schematic renderer is provided with this source package
+under GPL-3.0-only.
