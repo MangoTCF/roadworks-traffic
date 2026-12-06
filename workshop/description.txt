@@ -7,6 +7,7 @@ This is a GPL-3.0 fork of Roadworks Traffic, version 0.3.0. The source ships wit
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570]Original Roadworks Traffic[/url]
 [url=https://github.com/MangoTCF/roadworks-traffic]Source for this version[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Compatible with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] and the stock interface.
 
 [h2]Описание на русском[/h2]
 Машины могут проезжать по подходящим строящимся наземным дорогам, а пешеходы — идти по строящимся наземным дорожкам. По умолчанию скорость машин ограничена 20 км/ч. Настройте отдельные ограничения для гравия, асфальта и других типов дорог в RoadworksTraffic.ini. После завершения работ действуют обычные ограничения дороги.
@@ -18,3 +19,4 @@ This is a GPL-3.0 fork of Roadworks Traffic, version 0.3.0. The source ships wit
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570]Оригинальный Roadworks Traffic[/url]
 [url=https://github.com/MangoTCF/roadworks-traffic]Исходный код версии 0.3.0[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Совместим с [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] и стандартным интерфейсом игры.

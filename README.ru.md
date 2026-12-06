@@ -7,3 +7,5 @@
 Проверено на 64-битной Steam-версии **1.2.0.9** с TesmioLoader **0.4.6**. Подпишитесь на мод и загрузчик, запустите TesmioLauncher и включите RoadworksTraffic. Поддерживаемые старые версии игры и параметры описаны в [английской инструкции](README.md). [Версия с ограничениями по типам дорог](https://steamcommunity.com/sharedfiles/filedetails/?id=3848820629) · [TesmioLoader](https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177)
 
 Версия 0.3.0 основана на [оригинальном Roadworks Traffic](https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570). Лицензия [GPL-3.0-only](LICENSE).
+
+Совместим с [Republic UI](https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205&l=russian) и стандартным интерфейсом игры.

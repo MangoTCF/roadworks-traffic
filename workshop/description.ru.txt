@@ -7,3 +7,4 @@
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570]Оригинальный Roadworks Traffic[/url]
 [url=https://github.com/MangoTCF/roadworks-traffic]Исходный код версии 0.3.0[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
+Совместим с [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] и стандартным интерфейсом игры.
