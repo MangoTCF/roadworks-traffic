@@ -297,6 +297,10 @@ static bool PrepareCall(Patch& patch,const Code& code) {
     Code call;call.add({0xe8});call.dword(static_cast<int32_t>(delta));
     patch.after=call.bytes;patch.after.resize(patch.before.size(),0x90);return true;
 }
+static bool WalkingPluginHandlesRegen() {
+    if (!GetModuleHandleA("walking.dll")) return false;
+    return host->configInt("plugins\\walking.ini", "walking", "regen_on_load", 1) != 0;
+}
 static bool Install() {
     if(!SupportedImage()) { host->log("RoadworksTraffic: unsupported executable; no patches installed (supports 1.1.1.9, 1.1.1.10 and 1.2.0.9, SOVIET64.exe and SOVIET.exe, only)."); return false; }
     if (build->legacy && !allowLegacyBuilds) {
@@ -304,18 +308,24 @@ static bool Install() {
         return false;
     }
     auto patches=Sites();
+    bool installRegen=pedestrians && rebuildWalking;
+    bool deferredRegen=false;
+    if(installRegen && WalkingPluginHandlesRegen()) {
+        installRegen=false;
+        deferredRegen=true;
+    }
     if(pedestrians) {
         const auto& b=*build;
         patches.push_back({b.walkTiming,"walking connection timing",{b.walkTimingCall,b.walkTimingCall+5},{}});
         patches.push_back({b.walkRoute,"walking route cost",{b.walkRouteCall,b.walkRouteCall+5},{}});
-        if(rebuildWalking) {
+        if(installRegen) {
             std::vector<uint8_t> raised(b.regenCmpBytes,b.regenCmpBytes+7); raised[6]=0x7f;
             patches.push_back({b.regenCmp,"walking cache regeneration",{b.regenCmpBytes,b.regenCmpBytes+7},raised});
             patches.push_back({b.regenGuard,"walking regeneration terrain guard",{0x84,0xc0},{0x30,0xc0}});
         }
     }
-    // Accept an identical regeneration patch supplied by the walking-distance
-    // plugin; all unrelated hooks still require the original executable bytes.
+    // Accept an identical regeneration patch supplied by another plugin if it
+    // already ran first; all unrelated hooks still require the original bytes.
     for(size_t n=8;n<patches.size();n++) {
         if(std::memcmp(host->exeBase+patches[n].rva,patches[n].after.data(),patches[n].after.size())==0)
             patches[n].before=patches[n].after;
@@ -327,7 +337,7 @@ static bool Install() {
     for(int n=0;n<4;n++) if(std::memcmp(host->exeBase+patches[n].rva+7,build->branches[n],2)) {
         host->log("RoadworksTraffic: routing branch mismatch; no patches installed."); return false;
     }
-    if(pedestrians && rebuildWalking) {
+    if(installRegen) {
         if(std::memcmp(host->exeBase+build->regenCmp+7,build->regenJge,6) || std::memcmp(host->exeBase+build->regenGuard+2,build->regenJne,6)) {
             host->log("RoadworksTraffic: walking regeneration branch mismatch; inactive.");return false;
         }
@@ -371,7 +381,7 @@ static bool Install() {
             goto fail;
         }
     }
-    host->log("RoadworksTraffic: WRSR %s; installed %u patches; roadworks %.0f km/h; footpaths %s; rebuild walking connections on load %s.",build->game,(unsigned)patches.size(),speedKmh,pedestrians?"native mud speed (50%)":"off",pedestrians && rebuildWalking?"on":"off");
+    host->log("RoadworksTraffic: WRSR %s; installed %u patches; roadworks %.0f km/h; footpaths %s; rebuild walking connections on load %s.",build->game,(unsigned)patches.size(),speedKmh,pedestrians?"native mud speed (50%)":"off",deferredRegen?"deferred to walking.dll":(installRegen?"on":"off"));
     return true;
 fail:
     for(void* p:owned) VirtualFree(p,0,MEM_RELEASE);
@@ -380,7 +390,7 @@ fail:
 extern "C" __declspec(dllexport) unsigned TsmPluginApiVersion() { return TSM_API_VERSION; }
 extern "C" __declspec(dllexport) int TsmPluginInit(const TsmHost* h,TsmPluginInfo* info) {
     if(!h || !info || h->apiVersion<4 || h->structSize<sizeof(TsmHost) || !h->log || !h->configInt || !h->allocNear) return 1;
-    host=h; info->name="Roadworks Traffic"; info->version="0.3.0";
+    host=h; info->name="Roadworks Traffic"; info->version="0.3.1";
     if(!host->configInt(ini,section,"enabled",1)) return 1;
     int requested=host->configInt(ini,section,"speed_kmh",20);
     if(requested<1 || requested>60) { host->log("RoadworksTraffic: speed_kmh must be 1..60; inactive."); return 1; }

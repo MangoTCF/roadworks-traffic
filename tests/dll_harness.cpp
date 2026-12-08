@@ -81,7 +81,7 @@ int main(int argc,char** argv){
         std::printf("PASS: %d checks; %s refuses this image.\n",count,info.version); return 0;
     }
     Check(row!=nullptr,"known build name");
-    Check(std::strcmp(info.version,"0.3.0")==0,"plugin version string");
+    Check(std::strcmp(info.version,"0.3.1")==0,"plugin version string");
     if (!std::strcmp(profile,"legacy-builds-off")) {
         // Exercise the version policy with the legacy fingerprint. No old
         // instructions are executed in this test of the refusal path.

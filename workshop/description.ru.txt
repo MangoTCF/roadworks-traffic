@@ -2,9 +2,9 @@
 
 Проверено на 64-битной Steam-версии 1.2.0.9 с TesmioLoader 0.4.6. Поддержка старых версий и инструкция по установке описаны в README. Запустите TesmioLauncher и включите RoadworksTraffic. Если вы переходите с другой сборки, оставьте включённой одну копию плагина.
 
-Это версия 0.3.0 на основе оригинального мода Roadworks Traffic. Она распространяется по GPL-3.0; исходный код включён в архив Мастерской.
+Это версия 0.3.1 на основе оригинального мода Roadworks Traffic. Она распространяется по GPL-3.0; исходный код включён в архив Мастерской.
 
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3815518570]Оригинальный Roadworks Traffic[/url]
-[url=https://github.com/MangoTCF/roadworks-traffic]Исходный код версии 0.3.0[/url]
+[url=https://github.com/MangoTCF/roadworks-traffic]Исходный код версии 0.3.1[/url]
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader[/url]
-Совместим с [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url] и стандартным интерфейсом игры.
+Совместим с [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3851990205]Republic UI[/url], [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773771138]Increase Walking Distance[/url] и стандартным интерфейсом игры.

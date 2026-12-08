@@ -1,4 +1,4 @@
-# Traversable Construction Zones — Roadworks Traffic 0.3.0
+# Traversable Construction Zones — Roadworks Traffic 0.3.1
 
 [Читать по-русски](README.ru.md)
 
@@ -38,7 +38,7 @@ rebuild_walking_on_load=1
 
 `legacy_speed_mode=1` applies the single `speed_kmh` cap from Roadworks Traffic 0.2.3. Existing INIs containing only `speed_kmh` already use one cap. `allow_legacy_game_builds=0` disables the verified executable fingerprints for 1.1.1.9 and 1.1.1.10. A compatible TesmioLoader release is still required for each older game executable.
 
-`pedestrians=0` keeps the road feature only. `rebuild_walking_on_load=0` skips regeneration, which can leave previously saved walking connections stale. Native regeneration also refreshes parking connections and can increase loading time in large cities.
+`pedestrians=0` keeps the road feature only. `rebuild_walking_on_load=0` skips regeneration, which can leave previously saved walking connections stale. Native regeneration also refreshes parking connections and can increase loading time in large cities. When [Increase Walking Distance](https://steamcommunity.com/sharedfiles/filedetails/?id=3773771138) (`walking.dll`) is loaded with `regen_on_load=1`, Roadworks Traffic automatically defers the shared regeneration patch to it so both plugins activate cleanly.
 
 ## Scope and validation
 

@@ -1,3 +1,9 @@
+0.3.1 — Increase Walking Distance compatibility
+- Defer the native save-load walking-cache regeneration patch when walking.dll
+  is loaded with regen_on_load enabled, avoiding a signature refusal in the
+  Increase Walking Distance plugin (Workshop 3773771138) when RoadworksTraffic
+  starts first.
+
 0.3.0 — Per-road construction-zone speeds
 - Added optional caps for each stock ground-road type, including sidewalk,
   trolleybus, tram and single-lane variants. An unset cap uses speed_kmh.
